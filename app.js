@@ -91,7 +91,8 @@ $('newChatBtn').addEventListener('click',newChat);$('addConversation').addEventL
 $('emojiBtn').addEventListener('click',()=>$('emojiTray').classList.toggle('hidden'));document.querySelectorAll('#emojiTray button').forEach(b=>b.addEventListener('click',()=>{$('messageInput').value+=b.textContent;$('messageInput').focus()}));
 $('attachBtn').addEventListener('click',()=>{if(!currentUser)return showModal();if(!activeConversation)return toast('Manomboha resaka aloha vao mandefa sary.');$('photoInput').click()});
 $('photoInput').addEventListener('change',async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;if(!file.type.startsWith('image/'))return toast('Sary ihany no azo alefa amin’izao.');if(file.size>20*1024*1024)return toast('Lehibe loatra ilay sary. 20 MB farafahabetsany.');if(!currentUser||!activeConversation)return toast('Midira ary sokafy aloha ny resaka.');const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';const path=`${currentUser.id}/${activeConversation}/${Date.now()}-${crypto.randomUUID()}.${ext}`;const btn=$('attachBtn');btn.disabled=true;toast('Ampidirina ny sary...');const {error:uploadError}=await supabase.storage.from('chat-attachments').upload(path,file,{contentType:file.type,upsert:false});if(uploadError){btn.disabled=false;return toast('Tsy tafakatra ny sary: '+uploadError.message)}const {error:insertError}=await supabase.from('messages').insert({conversation_id:activeConversation,sender_id:currentUser.id,body:'storage:'+path,message_type:'image',sent_at:new Date().toISOString()});btn.disabled=false;if(insertError){await supabase.storage.from('chat-attachments').remove([path]);return toast('Tsy voatahiry ny hafatra: '+insertError.message)}toast('Tafandefa ny sary.');});
-$// CHAT US - VOCAL RECORDING
+$// 
+// CHAT US - VOCAL RECORDING
 let voiceRecorder = null;
 let voiceChunks = [];
 let voiceBlob = null;
@@ -116,6 +117,7 @@ $('voiceBtn').addEventListener('click', async () => {
     voiceChunks = [];
 
     voiceRecorder = new MediaRecorder(voiceStream);
+
     voiceRecorder.ondataavailable = e => {
       if (e.data.size > 0) voiceChunks.push(e.data);
     };
@@ -129,7 +131,8 @@ $('voiceBtn').addEventListener('click', async () => {
 
       const preview = document.createElement('div');
       preview.id = 'voicePreview';
-      preview.style.cssText = 'padding:10px;background:#172b45;border-radius:12px;margin:8px 0';
+      preview.style.cssText =
+        'padding:10px;background:#172b45;border-radius:12px;margin:8px 0';
 
       const player = document.createElement('audio');
       player.controls = true;
@@ -143,11 +146,103 @@ $('voiceBtn').addEventListener('click', async () => {
       cancel.textContent = 'Foana';
       cancel.onclick = () => {
         voiceBlob = null;
+        URL.revokeObjectURL(player.src);
         preview.remove();
       };
 
       preview.append(player, send, cancel);
-      $('composer').('searchInput').addEventListener('input',e=>{clearTimeout(userSearchTimer);const value=e.target.value;userSearchTimer=setTimeout(()=>searchPeopleAndChats(value),350)});$('mobileMenu').addEventListener('click',()=>$('sidebar').classList.toggle('open'));
-supabase.auth.onAuthStateChange(async(_event,session)=>{if(session&&!currentUser){currentUser=session.user;hideModal();await startApp()}else if(!session){currentUser=null;setStatus('Tsy tafiditra');}});
-(async()=>{setStatus('Mifandray...');const {data:{session},error}=await supabase.auth.getSession();if(error){setStatus('Hadisoana');toast(error.message)}if(session){currentUser=session.user;hideModal();await startApp()}else{setStatus('Midira');showModal()}})();
-if('serviceWorker'in navigator&&location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));
+      $('composer').after(preview);
+    };
+
+    voiceRecorder.start();
+    toast('Mandrakitra feo... Tsindrio indray ny mikrô rehefa vita.');
+  } catch (error) {
+    console.error(error);
+    toast('Tsy afaka mampiasa ny microphone.');
+  }
+});
+
+async function sendVoiceMessage() {
+  if (!voiceBlob || !currentUser || !activeConversation) return;
+
+  const sendButton = document.querySelector('#voicePreview button');
+
+  if (sendButton) {
+    sendButton.disabled = true;
+    sendButton.textContent = 'Alefa...';
+  }
+
+  try {
+    const path =
+      `${currentUser.id}/${activeConversation}/${Date.now()}.webm`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('chat-attachments')
+      .upload(path, voiceBlob, {
+        contentType: voiceBlob.type || 'audio/webm'
+      });
+
+    if (uploadError) throw uploadError;
+
+    const { error: messageError } = await supabase
+      .from('messages')
+      .insert({
+        conversation_id: activeConversation,
+        sender_id: currentUser.id,
+        body: 'storage:' + path,
+        message_type: 'audio',
+        sent_at: new Date().toISOString()
+      });
+
+    if (messageError) throw messageError;
+
+    const preview = $('voicePreview');
+    if (preview) {
+      const player = preview.querySelector('audio');
+      if (player) URL.revokeObjectURL(player.src);
+      preview.remove();
+    }
+
+    voiceBlob = null;
+    toast('Voix envoyé !');
+  } catch (error) {
+    console.error(error);
+    toast('Tsy tafavoaka ny hafatra vocale.');
+    if (sendButton) {
+      sendButton.disabled = false;
+      sendButton.textContent = 'Alefa';
+    }
+  }
+}
+
+// SEARCH
+$('searchInput').addEventListener('input', e => {
+  clearTimeout(userSearchTimer);
+  const value = e.target.value;
+  userSearchTimer = setTimeout(
+    () => searchPeopleAndChats(value),
+    350
+  );
+});
+
+// MOBILE MENU
+$('mobileMenu').addEventListener('click', () => {
+  $('sidebar').classList.toggle('open');
+});
+
+// AUTH STATE
+supabase.auth.onAuthStateChange((_event, session) => {
+  if (!session) {
+    currentUser = null;
+  }
+});
+
+// SERVICE WORKER
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker
+      .register('service-worker.js')
+      .catch(error => console.error(error));
+  });
+}
+      
