@@ -1,0 +1,8 @@
+{
+  "appId": "com.legentilcompany.chatus",
+  "appName": "CHAT US",
+  "webDir": ".",
+  "server": {
+    "androidScheme": "https"
+  }
+}
