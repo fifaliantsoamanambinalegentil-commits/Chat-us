@@ -29,3 +29,16 @@
 .user-search-result-copy strong{font-size:11px}
 .user-search-result-copy small{font-size:9px;color:#91a7ca}
 .user-search-empty{padding:10px;font-size:10px;color:#91a7ca}
+#voiceBtn {
+  display: inline-flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  flex: 0 0 31px !important;
+  width: 31px !important;
+  height: 31px !important;
+  align-items: center;
+  justify-content: center;
+  color: #43d4ff !important;
+  position: relative;
+  z-index: 10;
+}
