@@ -1,248 +1,195 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './supabase-config.js';
-const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
 const $ = id => document.getElementById(id);
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 let currentUser = null, activeConversation = null, realtimeChannel = null;
-const modal = $('modalBackdrop');
-function toast(message){const t=$('toast');t.textContent=message;t.classList.remove('hidden');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>t.classList.add('hidden'),3500)}
-function showModal(){modal.classList.remove('hidden')}
-function hideModal(){modal.classList.add('hidden')}
-function setProfile(name){$('profileName').textContent=name;$('profileInitial').textContent=(name||'?').charAt(0).toUpperCase()}
-function setStatus(text,ok=false){$('connectionStatus').innerHTML=`<i style="background:${ok?'#42dfa1':'#ffc66d'}"></i> ${text}`}
-async function register(){const username=$('username').value.trim(),email=$('email').value.trim(),password=$('password').value;if(!username||!email||password.length<6)return toast('Fenoy ny username, email ary mot de passe (6 caractères farafahakeliny).');const {data,error}=await supabase.auth.signUp({email,password,options:{data:{username,display_name:username}}});if(error)return toast(error.message);if(data.session){currentUser=data.user;hideModal();await startApp()}else toast('Jereo ny email-nao hanamarinana ny kaonty, dia midira.');}
-async function login(){const email=$('email').value.trim(),password=$('password').value;if(!email||!password)return toast('Ampidiro ny email sy mot de passe.');const {data,error}=await supabase.auth.signInWithPassword({email,password});if(error)return toast(error.message);currentUser=data.user;hideModal();await startApp()}
-$('enterBtn').addEventListener('click',register);$('loginBtn').addEventListener('click',login);$('modalClose').addEventListener('click',()=>{if(currentUser)hideModal()});
-async function startApp(){if(!currentUser){showModal();return}setStatus('Mifandray',true);const {data:profile}=await supabase.from('profiles').select('username,display_name').eq('id',currentUser.id).maybeSingle();setProfile(profile?.display_name||profile?.username||currentUser.email?.split('@')[0]||'User');await loadConversations();}
-async function loadConversations(){const {data:members,error}=await supabase.from('conversation_members').select('conversation_id').eq('user_id',currentUser.id);if(error){toast('Tsy afaka maka ny resaka: '+error.message);return}const ids=(members||[]).map(x=>x.conversation_id);const list=$('conversationList');list.innerHTML='';if(!ids.length){list.innerHTML='<div class="empty-search">Mbola tsy manana resaka ianao. Tsindrio “Hanomboka resaka”.</div>';return}const {data:convs}=await supabase.from('conversations').select('id,title,is_group,created_at').in('id',ids).order('created_at',{ascending:false});for(const c of convs||[]){const b=document.createElement('button');b.className='conversation';b.innerHTML=`<div class="contact-avatar avatar-blue">${(c.title||'C').charAt(0).toUpperCase()}</div><div class="conversation-copy"><div class="conversation-line"><strong></strong></div><p>Tsindrio hanokatra ny resaka</p></div>`;b.querySelector('strong').textContent=c.title||'Resaka manokana';b.addEventListener('click',()=>openConversation(c.id,c.title||'Resaka'));list.append(b)}if(convs?.length)await openConversation(convs[0].id,convs[0].title||'Resaka');}
-async function openConversation(id,title){activeConversation=id;$('activeContact').textContent=title;$('activeContactStatus').textContent='Resaka manokana';$('messages').innerHTML='';if(realtimeChannel)await supabase.removeChannel(realtimeChannel);await loadMessages();realtimeChannel=supabase.channel('messages-'+id).on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:`conversation_id=eq.${id}`},payload=>renderMessage(payload.new)).subscribe();}
-async function renderMessage(m) {
-  if ($('messages').querySelector(`[data-message-id="${m.id}"]`)) return;
+let searchTimer = null, recorder = null, audioChunks = [], audioBlob = null, audioStream = null;
 
-  const row = document.createElement('div');
-  row.className = 'message-row ' + (m.sender_id === currentUser.id ? 'mine' : 'theirs');
-  row.dataset.messageId = m.id;
-
-  const stack = document.createElement('div');
-  stack.className = 'message-stack';
-
-  const bubble = document.createElement('div');
-  bubble.className = 'bubble';
-
-  if (
-    (m.message_type === 'image' || m.message_type === 'audio') &&
-    (m.body || '').startsWith('storage:')
-  ) {
-    const path = m.body.slice(8);
-    const { data, error } = await supabase
-      .storage.from('chat-attachments')
-      .createSignedUrl(path, 3600);
-
-    if (!error && data?.signedUrl) {
-      if (m.message_type === 'audio') {
-        const audio = document.createElement('audio');
-        audio.controls = true;
-        audio.preload = 'metadata';
-        audio.src = data.signedUrl;
-        audio.style.cssText = 'display:block;width:min(260px,65vw)';
-        bubble.append(audio);
-      } else {
-        const img = document.createElement('img');
-        img.src = data.signedUrl;
-        img.alt = 'Sary nalefa tao amin’ny CHAT US';
-        img.loading = 'lazy';
-        img.style.cssText = 'display:block;max-width:min(240px,65vw);max-height:300px;border-radius:10px;object-fit:contain';
-        bubble.append(img);
-      }
-    } else {
-      bubble.append(document.createTextNode('Tsy afaka mampiseho ilay rakitra.'));
-    }
-  } else {
-    bubble.append(document.createTextNode(m.body || ''));
-  }
-
-  const meta = document.createElement('small');
-  meta.textContent = new Date(m.sent_at || m.created_at).toLocaleTimeString([], {
-    hour: '2-digit',
-    minute: '2-digit'
-  });
-
-  bubble.append(meta);
-  stack.append(bubble);
-
-  if (m.sender_id !== currentUser.id) {
-    const av = document.createElement('div');
-    av.className = 'message-avatar';
-    av.textContent = 'U';
-    row.append(av);
-  }
-
-  row.append(stack);
-  $('messages').append(row);
-  $('messages').scrollTop = $('messages').scrollHeight;
+function toast(message) {
+  const el = $('toast'); el.textContent = message; el.classList.remove('hidden');
+  clearTimeout(window.__toastTimer); window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3600);
 }
-async function loadMessages(){const {data,error}=await supabase.from('messages').select('*').eq('conversation_id',activeConversation).order('created_at',{ascending:true}).limit(100);if(error){toast(error.message);return}for(const m of data||[])renderMessage(m)}
-async function sendMessage(){const body=$('messageInput').value.trim();if(!body)return;if(!currentUser)return showModal();if(!activeConversation)return toast('Manomboha resaka aloha.');$('sendBtn').disabled=true;const {error}=await supabase.from('messages').insert({conversation_id:activeConversation,sender_id:currentUser.id,body,message_type:'text',sent_at:new Date().toISOString()});$('sendBtn').disabled=false;if(error)return toast('Tsy voaray ny hafatra: '+error.message);$('messageInput').value=''}
-$('sendBtn').addEventListener('click',sendMessage);$('messageInput').addEventListener('keydown',e=>{if(e.key==='Enter')sendMessage()});
-async function startDirectChat(user){if(!user||user.id===currentUser?.id)return toast('Tsy afaka manomboka resaka amin’ny kaontinao ianao.');const {data:conversationId,error}=await supabase.rpc('create_direct_conversation',{target_user:user.id});if(error)return toast('Tsy afaka mamorona resaka: '+error.message);$('userSearchResults').classList.add('hidden');$('searchInput').value='';await loadConversations();await openConversation(conversationId,user.display_name||user.username||'Resaka manokana');}
-async function newChat(){if(!currentUser)return showModal();const username=prompt('Ampidiro ny username an’ilay olona tianao hiresahana:');if(!username?.trim())return;const clean=username.trim().replace(/[%,()]/g,'');const {data:user,error}=await supabase.from('profiles').select('id,username,display_name').ilike('username',clean).maybeSingle();if(error)return toast('Tsy afaka mikaroka mpampiasa: '+error.message);if(!user)return toast('Tsy hita ilay username. Hamarino ny fanoratana sy ny compte.');await startDirectChat(user);}
-let userSearchTimer=null;
-async function searchPeopleAndChats(raw){const q=raw.trim();document.querySelectorAll('.conversation').forEach(c=>c.classList.toggle('hidden',!!q&&!c.textContent.toLowerCase().includes(q.toLowerCase())));const box=$('userSearchResults');if(q.length<2){box.classList.add('hidden');box.innerHTML='';return}box.classList.remove('hidden');box.innerHTML='<div class="user-search-empty">Mitady mpampiasa...</div>';const safe=q.replace(/[%,()]/g,' ').trim();if(!safe){box.innerHTML='<div class="user-search-empty">Ampidiro username.</div>';return}const pattern='%'+safe+'%';const {data:users,error}=await supabase.from('profiles').select('id,username,display_name').or(`username.ilike.${pattern},display_name.ilike.${pattern}`).neq('id',currentUser.id).limit(12);box.innerHTML='';if(error){box.innerHTML='';const msg=document.createElement('div');msg.className='user-search-empty';msg.textContent='Tsy afaka mikaroka: '+error.message+' | Alefaso ao amin’ny Supabase ny FIX_PROFILES_SEARCH.sql.';box.append(msg);return}if(!users?.length){box.innerHTML='<div class="user-search-empty">Tsy nahitana mpampiasa. Hamarino ny username sy ny compte faharoa.</div>';return}for(const user of users){const b=document.createElement('button');b.className='user-search-result';const av=document.createElement('div');av.className='contact-avatar avatar-blue';av.textContent=(user.display_name||user.username||'?').charAt(0).toUpperCase();const copy=document.createElement('div');copy.className='user-search-result-copy';const name=document.createElement('strong');name.textContent=user.display_name||user.username||'Mpampiasa';const handle=document.createElement('small');handle.textContent=user.username?'@'+user.username:'Mpampiasa CHAT US';copy.append(name,handle);const action=document.createElement('small');action.textContent='Message →';action.style.color='#7dcaff';b.append(av,copy,action);b.addEventListener('click',()=>startDirectChat(user));box.append(b)}}
-$('newChatBtn').addEventListener('click',newChat);$('addConversation').addEventListener('click',newChat);$('contactsNav').addEventListener('click',()=>toast('Hanomboka resaka: ampiasao ny bokotra “Hanomboka resaka” ary ampidiro username.'));$('scheduledNav').addEventListener('click',()=>toast('Mbola tsy misy fandefasana automatique ny hafatra voalahatra.'));$('profileMenu').addEventListener('click',async()=>{await supabase.auth.signOut();currentUser=null;activeConversation=null;setProfile('Guest User');showModal();toast('Nivoaka tamin’ny kaonty ianao.')});$('settingsBtn').addEventListener('click',()=>toast('Fikirana fototra: tantano amin’ny kaontinao Supabase ny email sy ny mot de passe.'));
-$('emojiBtn').addEventListener('click',()=>$('emojiTray').classList.toggle('hidden'));document.querySelectorAll('#emojiTray button').forEach(b=>b.addEventListener('click',()=>{$('messageInput').value+=b.textContent;$('messageInput').focus()}));
-$('attachBtn').addEventListener('click',()=>{if(!currentUser)return showModal();if(!activeConversation)return toast('Manomboha resaka aloha vao mandefa sary.');$('photoInput').click()});
-$('photoInput').addEventListener('change',async e=>{const file=e.target.files?.[0];e.target.value='';if(!file)return;if(!file.type.startsWith('image/'))return toast('Sary ihany no azo alefa amin’izao.');if(file.size>20*1024*1024)return toast('Lehibe loatra ilay sary. 20 MB farafahabetsany.');if(!currentUser||!activeConversation)return toast('Midira ary sokafy aloha ny resaka.');const ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';const path=`${currentUser.id}/${activeConversation}/${Date.now()}-${crypto.randomUUID()}.${ext}`;const btn=$('attachBtn');btn.disabled=true;toast('Ampidirina ny sary...');const {error:uploadError}=await supabase.storage.from('chat-attachments').upload(path,file,{contentType:file.type,upsert:false});if(uploadError){btn.disabled=false;return toast('Tsy tafakatra ny sary: '+uploadError.message)}const {error:insertError}=await supabase.from('messages').insert({conversation_id:activeConversation,sender_id:currentUser.id,body:'storage:'+path,message_type:'image',sent_at:new Date().toISOString()});btn.disabled=false;if(insertError){await supabase.storage.from('chat-attachments').remove([path]);return toast('Tsy voatahiry ny hafatra: '+insertError.message)}toast('Tafandefa ny sary.');});
+function showAuth() { $('modalBackdrop').classList.remove('hidden'); }
+function hideAuth() { $('modalBackdrop').classList.add('hidden'); }
+function setStatus(message, online=false) { $('connectionStatus').textContent = message; $('connectionStatus').style.color = online ? '#45dfa4' : '#91a7bf'; }
+function setProfile(name) { $('profileName').textContent = name; $('profileInitial').textContent = (name || '?').slice(0,1).toUpperCase(); }
+function validConfig() { return SUPABASE_PUBLISHABLE_KEY && !SUPABASE_PUBLISHABLE_KEY.includes('APETRAHO'); }
 
-// CHAT US - VOCAL RECORDING
-let voiceRecorder = null;
-let voiceChunks = [];
-let voiceBlob = null;
-let voiceStream = null;
-
-$('voiceBtn').addEventListener('click', async () => {
-  if (!currentUser || !activeConversation) {
-    return toast('Midira ary sokafy aloha ny resaka.');
+async function register() {
+  const username = $('username').value.trim(), email = $('email').value.trim(), password = $('password').value;
+  if (!username || !email || password.length < 6) return toast('Fenoy ny username sy email; 6 caractères farafahakeliny ny mot de passe.');
+  const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { username, display_name: username } } });
+  if (error) return toast(error.message);
+  if (data.session) { currentUser = data.user; hideAuth(); await startApp(); }
+  else toast('Jereo ny email-nao hanamarinana ny kaonty, dia midira.');
+}
+async function login() {
+  const email = $('email').value.trim(), password = $('password').value;
+  if (!email || !password) return toast('Ampidiro ny email sy mot de passe.');
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) return toast(error.message);
+  currentUser = data.user; hideAuth(); await startApp();
+}
+async function logout() {
+  await supabase.auth.signOut(); currentUser = null; activeConversation = null;
+  if (realtimeChannel) await supabase.removeChannel(realtimeChannel);
+  $('messages').innerHTML = ''; $('conversationList').innerHTML = '';
+  $('messageInput').disabled = true; $('sendBtn').disabled = true; setProfile('Guest'); showAuth(); setStatus('Tsy mifandray');
+}
+async function startApp() {
+  if (!currentUser) return showAuth();
+  $('messageInput').disabled = false; $('sendBtn').disabled = false;
+  setProfile(currentUser.user_metadata?.display_name || currentUser.user_metadata?.username || currentUser.email);
+  setStatus('Mifandray', true);
+  await upsertProfile(); await loadConversations();
+}
+async function upsertProfile() {
+  const username = currentUser.user_metadata?.username || currentUser.email?.split('@')[0];
+  const display_name = currentUser.user_metadata?.display_name || username;
+  const { error } = await supabase.from('profiles').upsert({ id: currentUser.id, username, display_name }, { onConflict: 'id' });
+  if (error) console.warn('Profile update:', error.message);
+}
+async function loadConversations() {
+  const list = $('conversationList'); list.innerHTML = '<div class="muted">Ampidirina...</div>';
+  const { data: memberships, error } = await supabase.from('conversation_members').select('conversation_id').eq('user_id', currentUser.id);
+  if (error) { list.innerHTML = ''; return toast('Tsy afaka maka resaka: ' + error.message); }
+  const ids = (memberships || []).map(x => x.conversation_id);
+  if (!ids.length) { list.innerHTML = '<div class="empty">Mbola tsy manana resaka ianao. Mitadiava username etsy ambony.</div>'; return; }
+  const { data: conversations, error: convError } = await supabase.from('conversations').select('id,title,is_group,created_at').in('id', ids).order('created_at', { ascending: false });
+  if (convError) return toast(convError.message);
+  list.innerHTML = '';
+  for (const conv of conversations || []) {
+    const btn = document.createElement('button'); btn.className = 'conversation';
+    const avatar = document.createElement('div'); avatar.className = 'contact-avatar'; avatar.textContent = (conv.title || 'C').slice(0,1).toUpperCase();
+    const copy = document.createElement('div'); copy.className = 'conversation-copy';
+    const name = document.createElement('strong'); name.textContent = conv.title || 'Resaka';
+    const small = document.createElement('small'); small.textContent = 'Sokafy ny resaka';
+    copy.append(name, small); btn.append(avatar, copy);
+    btn.addEventListener('click', () => openConversation(conv.id, conv.title || 'Resaka'));
+    list.append(btn);
   }
-
-  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-    return toast('Tsy mahazaka fandraisam-peo ity navigateur ity.');
-  }
-
-  if (voiceRecorder?.state === 'recording') {
-    voiceRecorder.stop();
-    return;
-  }
-
-  try {
-    voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-    voiceChunks = [];
-
-    voiceRecorder = new MediaRecorder(voiceStream);
-
-    voiceRecorder.ondataavailable = e => {
-      if (e.data.size > 0) voiceChunks.push(e.data);
-    };
-
-    voiceRecorder.onstop = () => {
-      voiceBlob = new Blob(voiceChunks, {
-        type: voiceRecorder.mimeType || 'audio/webm'
-      });
-
-      voiceStream.getTracks().forEach(track => track.stop());
-
-      const preview = document.createElement('div');
-      preview.id = 'voicePreview';
-      preview.style.cssText =
-        'padding:10px;background:#172b45;border-radius:12px;margin:8px 0';
-
-      const player = document.createElement('audio');
-      player.controls = true;
-      player.src = URL.createObjectURL(voiceBlob);
-
-      const send = document.createElement('button');
-      send.textContent = 'Alefa';
-      send.onclick = sendVoiceMessage;
-
-      const cancel = document.createElement('button');
-      cancel.textContent = 'Foana';
-      cancel.onclick = () => {
-        voiceBlob = null;
-        URL.revokeObjectURL(player.src);
-        preview.remove();
-      };
-
-      preview.append(player, send, cancel);
-      $('composer').after(preview);
-    };
-
-    voiceRecorder.start();
-    toast('Mandrakitra feo... Tsindrio indray ny mikrô rehefa vita.');
-  } catch (error) {
-    console.error(error);
-    toast('Tsy afaka mampiasa ny microphone.');
-  }
-});
-
-async function sendVoiceMessage() {
-  if (!voiceBlob || !currentUser || !activeConversation) return;
-
-  const sendButton = document.querySelector('#voicePreview button');
-
-  if (sendButton) {
-    sendButton.disabled = true;
-    sendButton.textContent = 'Alefa...';
-  }
-
-  try {
-    const path =
-      `${currentUser.id}/${activeConversation}/${Date.now()}.webm`;
-
-    const { error: uploadError } = await supabase.storage
-      .from('chat-attachments')
-      .upload(path, voiceBlob, {
-        contentType: voiceBlob.type || 'audio/webm'
-      });
-
-    if (uploadError) throw uploadError;
-
-    const { error: messageError } = await supabase
-      .from('messages')
-      .insert({
-        conversation_id: activeConversation,
-        sender_id: currentUser.id,
-        body: 'storage:' + path,
-        message_type: 'audio',
-        sent_at: new Date().toISOString()
-      });
-
-    if (messageError) throw messageError;
-
-    const preview = $('voicePreview');
-    if (preview) {
-      const player = preview.querySelector('audio');
-      if (player) URL.revokeObjectURL(player.src);
-      preview.remove();
-    }
-
-    voiceBlob = null;
-    toast('Voix envoyé !');
-  } catch (error) {
-    console.error(error);
-    toast('Tsy tafavoaka ny hafatra vocale.');
-    if (sendButton) {
-      sendButton.disabled = false;
-      sendButton.textContent = 'Alefa';
-    }
+  if (conversations?.length) await openConversation(conversations[0].id, conversations[0].title || 'Resaka');
+}
+async function openConversation(id, title) {
+  activeConversation = id; $('activeContact').textContent = title; $('contactAvatar').textContent = (title || 'C').slice(0,1).toUpperCase();
+  $('activeContactStatus').textContent = 'Resaka manokana'; $('messages').innerHTML = '';
+  document.querySelectorAll('.conversation').forEach(x => x.classList.remove('active'));
+  if (realtimeChannel) await supabase.removeChannel(realtimeChannel);
+  await loadMessages();
+  realtimeChannel = supabase.channel('chat-' + id).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${id}` }, payload => renderMessage(payload.new)).subscribe();
+}
+async function signedUrl(path) {
+  const { data, error } = await supabase.storage.from('chat-attachments').createSignedUrl(path, 3600);
+  if (error) throw error; return data.signedUrl;
+}
+async function renderMessage(message) {
+  if ($('messages').querySelector(`[data-message-id="${CSS.escape(String(message.id))}"]`)) return;
+  const row = document.createElement('div'); row.className = 'message-row ' + (message.sender_id === currentUser.id ? 'mine' : 'theirs'); row.dataset.messageId = message.id;
+  const bubble = document.createElement('div'); bubble.className = 'bubble';
+  if ((message.message_type === 'image' || message.message_type === 'audio') && (message.body || '').startsWith('storage:')) {
+    try {
+      const url = await signedUrl(message.body.slice(8));
+      if (message.message_type === 'audio') { const audio = document.createElement('audio'); audio.controls = true; audio.preload = 'metadata'; audio.src = url; bubble.append(audio); }
+      else { const img = document.createElement('img'); img.src = url; img.alt = 'Sary nalefa'; img.loading = 'lazy'; bubble.append(img); }
+    } catch { bubble.textContent = 'Tsy afaka mampiseho ilay rakitra.'; }
+  } else bubble.append(document.createTextNode(message.body || ''));
+  const time = document.createElement('small'); time.textContent = new Date(message.sent_at || message.created_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); bubble.append(time);
+  row.append(bubble); $('messages').append(row); $('messages').scrollTop = $('messages').scrollHeight;
+}
+async function loadMessages() {
+  const { data, error } = await supabase.from('messages').select('*').eq('conversation_id', activeConversation).order('created_at', { ascending: true }).limit(100);
+  if (error) return toast('Tsy afaka maka hafatra: ' + error.message);
+  for (const message of data || []) await renderMessage(message);
+}
+async function sendMessage() {
+  const body = $('messageInput').value.trim(); if (!body) return;
+  if (!currentUser) return showAuth(); if (!activeConversation) return toast('Mitadiava olona ary sokafy aloha ny resaka.');
+  $('sendBtn').disabled = true;
+  const { error } = await supabase.from('messages').insert({ conversation_id: activeConversation, sender_id: currentUser.id, body, message_type: 'text', sent_at: new Date().toISOString() });
+  $('sendBtn').disabled = false;
+  if (error) return toast('Tsy voaray: ' + error.message);
+  $('messageInput').value = ''; $('messageInput').focus();
+}
+async function searchUsers(query) {
+  const box = $('userSearchResults'); query = query.trim();
+  if (query.length < 2) { box.classList.add('hidden'); box.innerHTML = ''; return; }
+  box.classList.remove('hidden'); box.innerHTML = '<div class="muted">Mitady...</div>';
+  const safe = query.replace(/[%,()]/g, ' ').trim();
+  const { data, error } = await supabase.from('profiles').select('id,username,display_name').or(`username.ilike.%${safe}%,display_name.ilike.%${safe}%`).neq('id', currentUser.id).limit(15);
+  box.innerHTML = '';
+  if (error) { box.innerHTML = '<div class="muted">Tsy afaka mikaroka. Hamarino ny RLS policy profiles.</div>'; return; }
+  if (!data?.length) { box.innerHTML = '<div class="muted">Tsy nahitana username.</div>'; return; }
+  for (const user of data) {
+    const btn = document.createElement('button'); btn.className = 'user-result';
+    const avatar = document.createElement('div'); avatar.className = 'contact-avatar'; avatar.textContent = (user.display_name || user.username || '?').slice(0,1).toUpperCase();
+    const copy = document.createElement('div'); const name = document.createElement('strong'); name.textContent = user.display_name || user.username;
+    const handle = document.createElement('small'); handle.textContent = '@' + user.username; copy.append(name, handle); btn.append(avatar, copy);
+    btn.addEventListener('click', () => createDirectChat(user)); box.append(btn);
   }
 }
-
-// SEARCH
-$('searchInput').addEventListener('input', e => {
-  clearTimeout(userSearchTimer);
-  const value = e.target.value;
-  userSearchTimer = setTimeout(
-    () => searchPeopleAndChats(value),
-    350
-  );
-});
-
-// MOBILE MENU
-$('mobileMenu').addEventListener('click', () => {
-  $('sidebar').classList.toggle('open');
-});
-
-// AUTH STATE
+async function createDirectChat(user) {
+  if (!currentUser) return showAuth();
+  const { data: conversationId, error } = await supabase.rpc('create_direct_conversation', { target_user: user.id });
+  if (error) return toast('Tsy afaka mamorona resaka: ' + error.message);
+  $('userSearchResults').classList.add('hidden'); $('searchInput').value = '';
+  await loadConversations(); await openConversation(conversationId, user.display_name || user.username);
+}
+async function uploadFile(file, type) {
+  if (!currentUser || !activeConversation) return toast('Midira ary sokafy aloha ny resaka.');
+  const max = type === 'image' ? 20 * 1024 * 1024 : 25 * 1024 * 1024;
+  if (file.size > max) return toast('Lehibe loatra ilay rakitra.');
+  const ext = (file.name.split('.').pop() || (type === 'audio' ? 'webm' : 'jpg')).replace(/[^a-z0-9]/gi, '').toLowerCase();
+  const path = `${currentUser.id}/${activeConversation}/${Date.now()}-${crypto.randomUUID()}.${ext}`;
+  toast(type === 'image' ? 'Ampidirina ny sary...' : 'Alefa ny hafatra vocale...');
+  const { error: uploadError } = await supabase.storage.from('chat-attachments').upload(path, file, { contentType: file.type || (type === 'audio' ? 'audio/webm' : 'image/jpeg'), upsert: false });
+  if (uploadError) return toast('Tsy tafakatra: ' + uploadError.message);
+  const { error } = await supabase.from('messages').insert({ conversation_id: activeConversation, sender_id: currentUser.id, body: 'storage:' + path, message_type: type, sent_at: new Date().toISOString() });
+  if (error) { await supabase.storage.from('chat-attachments').remove([path]); return toast('Tsy voatahiry: ' + error.message); }
+  toast(type === 'image' ? 'Tafandefa ny sary.' : 'Tafandefa ny hafatra vocale.');
+}
+async function toggleRecording() {
+  if (!currentUser || !activeConversation) return toast('Midira ary sokafy aloha ny resaka.');
+  if (recorder?.state === 'recording') { recorder.stop(); $('voiceBtn').classList.remove('recording'); return; }
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast('Tsy mahazaka fandraisam-peo ity navigateur ity.');
+  try {
+    audioStream = await navigator.mediaDevices.getUserMedia({ audio: true }); audioChunks = [];
+    const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'].find(x => MediaRecorder.isTypeSupported?.(x));
+    recorder = mime ? new MediaRecorder(audioStream, { mimeType: mime }) : new MediaRecorder(audioStream);
+    recorder.ondataavailable = event => { if (event.data.size) audioChunks.push(event.data); };
+    recorder.onerror = () => toast('Nisy olana nandritra ny fandraisam-peo.');
+    recorder.onstop = () => {
+      audioBlob = new Blob(audioChunks, { type: recorder.mimeType || 'audio/webm' });
+      audioStream?.getTracks().forEach(track => track.stop()); audioStream = null;
+      showVoicePreview();
+    };
+    recorder.start(); $('voiceBtn').classList.add('recording'); toast('Mandrakitra feo... Tsindrio indray ny mikrô rehefa vita.');
+  } catch (error) { console.error(error); toast('Tsy nahazo alalana hampiasa microphone. Omeo alalana ao amin’ny navigateur.'); }
+}
+function showVoicePreview() {
+  const box = $('voicePreview'); box.innerHTML = ''; box.classList.remove('hidden');
+  const player = document.createElement('audio'); player.controls = true; player.src = URL.createObjectURL(audioBlob);
+  const send = document.createElement('button'); send.textContent = 'Alefa'; send.onclick = async () => { send.disabled = true; await uploadFile(new File([audioBlob], `voice-${Date.now()}.webm`, { type: audioBlob.type || 'audio/webm' }), 'audio'); box.classList.add('hidden'); box.innerHTML = ''; audioBlob = null; URL.revokeObjectURL(player.src); };
+  const cancel = document.createElement('button'); cancel.textContent = 'Foana'; cancel.onclick = () => { URL.revokeObjectURL(player.src); audioBlob = null; box.classList.add('hidden'); box.innerHTML = ''; };
+  box.append(player, send, cancel);
+}
+$('enterBtn').addEventListener('click', register);
+$('loginBtn').addEventListener('click', login);
+$('profileMenu').addEventListener('click', logout);
+$('sendBtn').addEventListener('click', sendMessage);
+$('messageInput').addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); sendMessage(); } });
+$('messageInput').addEventListener('input', () => { $('messageInput').style.height = 'auto'; $('messageInput').style.height = Math.min($('messageInput').scrollHeight, 120) + 'px'; });
+$('searchInput').addEventListener('input', event => { clearTimeout(searchTimer); searchTimer = setTimeout(() => searchUsers(event.target.value), 300); });
+$('attachBtn').addEventListener('click', () => { if (!activeConversation) return toast('Sokafy aloha ny resaka.'); $('photoInput').click(); });
+$('photoInput').addEventListener('change', async event => { const file = event.target.files?.[0]; event.target.value = ''; if (file && file.type.startsWith('image/')) await uploadFile(file, 'image'); });
+$('voiceBtn').addEventListener('click', toggleRecording);
+$('emojiBtn').addEventListener('click', () => $('emojiTray').classList.toggle('hidden'));
+document.querySelectorAll('#emojiTray button').forEach(btn => btn.addEventListener('click', () => { $('messageInput').value += btn.textContent; $('messageInput').focus(); }));
+$('mobileMenu').addEventListener('click', () => $('sidebar').classList.add('open'));
+$('mobileClose').addEventListener('click', () => $('sidebar').classList.remove('open'));
+$('newChatBtn').addEventListener('click', () => { $('searchInput').focus(); toast('Soraty eo ambony ny username tadiavinao.'); });
 supabase.auth.onAuthStateChange((_event, session) => {
-  if (!session) {
-    currentUser = null;
-  }
+  currentUser = session?.user || null;
+  if (currentUser) { hideAuth(); startApp(); } else { setProfile('Guest'); showAuth(); }
 });
-
-// SERVICE WORKER
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker
-      .register('service-worker.js')
-      .catch(error => console.error(error));
-  });
-}
-      
+if (!validConfig()) toast('Ampidiro ao amin’ny supabase-config.js ny publishable key Supabase-nao.');

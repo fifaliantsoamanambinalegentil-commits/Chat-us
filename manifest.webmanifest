@@ -1,18 +1,9 @@
 {
   "name": "CHAT US — LE GENTIL COMPANY",
   "short_name": "CHAT US",
-  "description": "Private messaging interface by LE GENTIL COMPANY",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#07152f",
-  "theme_color": "#07152f",
-  "orientation": "portrait",
-  "icons": [
-    {
-      "src": "assets/chat-us-logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
-    }
-  ]
+  "background_color": "#06101f",
+  "theme_color": "#071426",
+  "icons": []
 }
