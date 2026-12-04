@@ -1,81 +1,39 @@
 <!doctype html>
 <html lang="mg">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#071426">
-  <meta name="description" content="CHAT US — LE GENTIL COMPANY">
-  <title>CHAT US — LE GENTIL COMPANY</title>
-  <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./style.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#071426"><title>CHAT US — LE GENTIL COMPANY</title>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./style.css">
 </head>
 <body>
-  <div class="app-shell">
-    <aside class="sidebar" id="sidebar">
-      <header class="brand">
-        <div class="brand-mark">CU</div>
-        <div><strong>CHAT US</strong><small>LE GENTIL COMPANY</small></div>
-        <button class="icon-btn mobile-close" id="mobileClose" aria-label="Close">×</button>
-      </header>
-      <div class="profile-card">
-        <div class="avatar" id="profileInitial">G</div>
-        <div class="profile-copy"><strong id="profileName">Guest</strong><small><span class="online-dot"></span> Kaontinao</small></div>
-        <button class="icon-btn" id="profileMenu" title="Hivoaka">⋯</button>
-      </div>
-      <button class="new-chat-btn" id="newChatBtn">＋ <span>Hanomboka resaka</span></button>
-      <label class="search-box"><span>⌕</span><input id="searchInput" placeholder="Mitady username..." autocomplete="off"></label>
-      <div id="userSearchResults" class="search-results hidden"></div>
-      <div class="section-label">RESAKAKO</div>
-      <div id="conversationList" class="conversation-list"><div class="muted empty">Midira aloha...</div></div>
-      <footer class="sidebar-foot">CHAT US <span>•</span> Connect simply.</footer>
-    </aside>
-
-    <main class="chat-area">
-      <header class="topbar">
-        <button class="icon-btn menu-btn" id="mobileMenu" aria-label="Menu">☰</button>
-        <div class="contact-avatar" id="contactAvatar">C</div>
-        <div class="contact-copy"><strong id="activeContact">CHAT US</strong><small id="activeContactStatus">Safidio ny resaka iray</small></div>
-        <div class="topbar-status"><i></i> <span id="connectionStatus">Miandry</span></div>
-      </header>
-      <section id="messages" class="messages">
-        <div class="welcome">
-          <div class="welcome-logo">CU</div>
-          <h1>Tongasoa ao amin’ny CHAT US</h1>
-          <p>Mitadiava namana amin’ny username, dia atombohy ny resaka.</p>
-        </div>
-      </section>
-      <div id="voicePreview" class="voice-preview hidden"></div>
-      <footer class="composer-area">
-        <div class="composer" id="composer">
-          <button class="tool-btn" id="emojiBtn" title="Emoji">☺</button>
-          <button class="tool-btn" id="attachBtn" title="Mandefa sary" aria-label="Mandefa sary">＋</button>
-          <input id="photoInput" type="file" accept="image/*" hidden>
-          <textarea id="messageInput" rows="1" placeholder="Manorata hafatra..." disabled></textarea>
-          <button class="tool-btn mic-btn" id="voiceBtn" title="Hafatra vocale" aria-label="Hafatra vocale">🎙</button>
-          <button class="send-btn" id="sendBtn" aria-label="Alefa" disabled>➤</button>
-        </div>
-        <div id="emojiTray" class="emoji-tray hidden">
-          <button>😀</button><button>😂</button><button>😍</button><button>🥰</button><button>❤️</button><button>👍</button><button>🔥</button><button>🙏</button><button>😭</button><button>🎉</button>
-        </div>
-        <small class="composer-hint">Enter = mandefa • Shift + Enter = andalana vaovao</small>
-      </footer>
-    </main>
-  </div>
-
-  <div id="modalBackdrop" class="modal-backdrop">
-    <section class="auth-card">
-      <div class="brand-mark large">CU</div>
-      <p class="eyebrow">LE GENTIL COMPANY</p>
-      <h1>Midira ao amin’ny CHAT US</h1>
-      <p class="auth-sub">Mifandraisa amin’ny namanao mora foana.</p>
-      <label>Username<input id="username" placeholder="Ohatra: manambina"></label>
-      <label>Email<input id="email" type="email" placeholder="anarana@email.com" autocomplete="email"></label>
-      <label>Mot de passe<input id="password" type="password" placeholder="6 caractères farafahakeliny" autocomplete="current-password"></label>
-      <div class="auth-actions"><button class="primary-btn" id="enterBtn">Hamorona kaonty</button><button class="secondary-btn" id="loginBtn">Efa manana kaonty? Midira</button></div>
-      <small class="auth-note">Raha mitaky fanamarinana email ny Supabase dia jereo ny mailakao.</small>
-    </section>
-  </div>
-  <div id="toast" class="toast hidden" role="status"></div>
-  <script type="module" src="./app.js"></script>
-</body>
-</html>
+<div class="app-shell">
+<aside class="sidebar" id="sidebar">
+ <header class="brand"><div class="brand-mark">CU</div><div><strong>CHAT US</strong><small>LE GENTIL COMPANY</small></div><button class="icon-btn mobile-close" id="mobileClose">×</button></header>
+ <div class="profile-card"><div class="avatar" id="profileInitial">G</div><div class="profile-copy"><strong id="profileName">Guest</strong><small><span class="online-dot"></span> Kaontinao</small></div><button class="icon-btn" id="profileMenu">⋯</button></div>
+ <button class="new-chat-btn" id="newChatBtn">＋ Hanomboka resaka</button>
+ <label class="search-box"><span>⌕</span><input id="searchInput" placeholder="Mitady username..." autocomplete="off"></label>
+ <div id="userSearchResults" class="search-results hidden"></div><div class="section-label">RESAKAKO</div>
+ <div id="conversationList" class="conversation-list"><div class="muted empty">Midira aloha...</div></div>
+ <footer class="sidebar-foot">CHAT US • Connect simply.</footer>
+</aside>
+<main class="chat-area">
+ <header class="topbar"><button class="icon-btn menu-btn" id="mobileMenu">☰</button><div class="contact-avatar" id="contactAvatar">C</div><div class="contact-copy"><strong id="activeContact">CHAT US</strong><small id="activeContactStatus">Safidio ny resaka iray</small></div><div class="topbar-status"><i></i><span id="connectionStatus">Miandry</span></div></header>
+ <section id="messages" class="messages"><div class="welcome"><div class="welcome-logo">CU</div><h1>Tongasoa ao amin’ny CHAT US</h1><p>Mitadiava namana amin’ny username, dia atombohy ny resaka.</p></div></section>
+ <div id="voicePreview" class="voice-preview hidden"></div>
+ <footer class="composer-area"><div class="composer" id="composer">
+ <button class="tool-btn" id="emojiBtn" title="Emoji">☺</button><button class="tool-btn" id="attachBtn" title="Mandefa sary" aria-label="Mandefa sary">📎</button><input id="photoInput" type="file" accept="image/*" hidden>
+ <textarea id="messageInput" rows="1" placeholder="Manorata hafatra..." disabled></textarea><button class="tool-btn mic-btn" id="voiceBtn" title="Hafatra vocale">🎙</button><button class="send-btn" id="sendBtn" disabled>➤</button></div>
+ <div id="emojiTray" class="emoji-tray hidden"><button>😀</button><button>😂</button><button>😍</button><button>🥰</button><button>❤️</button><button>👍</button><button>🔥</button><button>🙏</button><button>😭</button></div>
+ <small class="composer-hint">Enter = mandefa • Shift + Enter = andalana vaovao</small></footer>
+</main></div>
+<div id="modalBackdrop" class="modal-backdrop"><section class="auth-card">
+ <div class="brand-mark large">CU</div><p class="eyebrow">LE GENTIL COMPANY</p><h1>Midira ao amin’ny CHAT US</h1><p class="auth-sub">Ampiasao ny laharana findainao.</p>
+ <label>Username<input id="username" placeholder="Ohatra: manambina" autocomplete="username"></label>
+ <label>Numéro de téléphone<input id="phone" type="tel" placeholder="+261..." autocomplete="tel"></label>
+ <div class="auth-actions"><button class="primary-btn" id="enterBtn">Hahazo kaody SMS</button></div>
+ <label id="otpLabel" class="hidden">Kaody SMS<input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="Ampidiro ny kaody"></label>
+ <button class="primary-btn hidden" id="verifyBtn">Hamarino ary hiditra</button>
+ <small class="auth-note">Hisy kaody SMS halefa amin’ny laharana nomenao. Mila alefa sy voalamina ao amin’ny Supabase ny Phone Auth sy SMS provider.</small>
+ </section></div>
+<div id="toast" class="toast hidden" role="status"></div><script type="module" src="./app.js"></script>
+</body></html>

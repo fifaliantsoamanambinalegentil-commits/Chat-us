@@ -1,35 +1,8 @@
-CHAT US — LE GENTIL COMPANY
-VERSION NOUVELLE — SOURCE CODE
+CHAT US — Fanitsiana Phone OTP + sary + vocal
 
-ZAVA-DEHIBE:
-1. Ity ZIP ity dia source code vaovao ho an'ny site CHAT US.
-2. Tsy afaka manolo mivantana ny site ao amin'ny kaontinao Netlify/GitHub ny ZIP raha tsy ianao no manao upload/deploy.
-3. Mampiasa ilay Supabase project efa misy: hzhthnxfluitcyppqhrw.
-4. Tsy misy service_role secret ao anatin'ity ZIP ity.
+1) Ampidiro ao amin'ny supabase-config.js ny Publishable key public-nao. Aza mampiasa Secret/service_role key.
+2) Ao Supabase > Authentication > Providers, alefaso Phone/SMS ary amboary SMS provider. Raha tsy voalamina izany dia tsy handefa OTP ny app.
+3) Apetraho ao amin'ny Netlify ny fichiers rehetra ao amin'ity ZIP ity (index.html, app.js, style.css, supabase-config.js, manifest.webmanifest, service-worker.js).
+4) Mila mbola mandeha ny storage bucket chat-attachments sy ny policies efa napetrakao.
 
-ALOHA NY DEPLOY:
-- Sokafy supabase-config.js.
-- Apetraho eo amin'ny SUPABASE_PUBLISHABLE_KEY ny publishable/anon key an'ilay project efa nampiasainao.
-- Aza mampiasa service_role key.
-
-FILES:
-- index.html : pejy sy layout
-- style.css : design responsive
-- app.js : login, recherche username, chat, image, voice recording
-- supabase-config.js : Supabase URL/key
-- service-worker.js : cache control
-- manifest.webmanifest : PWA metadata
-
-DATABASE REQUIREMENTS:
-Ity version ity dia miankina amin'ireo tables efa nisy:
-profiles(id, username, display_name)
-conversations(id, title, is_group, created_at)
-conversation_members(conversation_id, user_id)
-messages(id, conversation_id, sender_id, body, message_type, sent_at, created_at)
-RPC function: create_direct_conversation(target_user uuid)
-Storage bucket: chat-attachments (private), misy policies ahafahan'ny mpikambana ao amin'ny conversation mamaky/mampakatra.
-
-FANAMARIHANA:
-- Ny fandraisam-peo dia mila HTTPS sy permission microphone.
-- Mila manana policy Supabase marina ny profiles, conversations, conversation_members, messages ary storage.
-- Ny ZIP dia tsy manaporofo fa efa mandeha ny backend; mila test amin'ny kaonty roa.
+Fanamarihana: Ity kinova ity dia manandrana mampiasa SMS OTP an'ny Supabase. Tsy voasedra tamin'ny kaontinao mivantana ny SMS provider, ka tsy azo lazaina fa mandeha raha tsy vita ny configuration sy test.

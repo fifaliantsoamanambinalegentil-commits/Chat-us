@@ -1,4 +1,3 @@
-// Ampidiro eto ny URL sy PUBLISHABLE/ANON KEY an'ny Supabase project-nao.
-// Aza apetraka eto mihitsy ny service_role secret key.
+// Public client configuration only. Never use a Supabase Secret/service_role key.
 export const SUPABASE_URL = 'https://hzhthnxfluitcyppqhrw.supabase.co';
-export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_Qds8O6rKAreJyoFUDnCv0g_I87uNr4m';
+export const SUPABASE_PUBLISHABLE_KEY = 'APETRAHO_EO_NY_PUBLISHABLE_KEY_NAO';

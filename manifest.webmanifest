@@ -1,9 +1,1 @@
-{
-  "name": "CHAT US — LE GENTIL COMPANY",
-  "short_name": "CHAT US",
-  "start_url": "./",
-  "display": "standalone",
-  "background_color": "#06101f",
-  "theme_color": "#071426",
-  "icons": []
-}
+{"name":"CHAT US — LE GENTIL COMPANY","short_name":"CHAT US","start_url":"./","display":"standalone","background_color":"#071426","theme_color":"#071426"}
